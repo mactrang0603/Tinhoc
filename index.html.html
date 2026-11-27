@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Em tập lắp ráp máy tính</title>
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:#dff1fd;font-family:"Segoe UI",Arial,sans-serif;color:#1e293b;padding:14px;user-select:none;touch-action:manipulation}
+h1{text-align:center;color:#0369a1;font-size:clamp(20px,4vw,28px);margin:6px 0}
+#msg{max-width:640px;margin:8px auto;background:#fff;border-radius:30px;padding:9px 18px;text-align:center;font-weight:700;font-size:clamp(14px,2.6vw,17px)}
+#msg.ok{background:#dcfce7;color:#166534}#msg.bad{background:#fee2e2;color:#991b1b}
+.card{max-width:680px;margin:10px auto;background:#fff;border-radius:20px;padding:14px;box-shadow:0 8px 24px #0002}
+#scene{position:relative;width:100%;aspect-ratio:640/260;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#f8fafc}
+#desk{position:absolute;left:0;right:0;top:68%;bottom:0;background:linear-gradient(#cbd5e1,#94a3b8)}
+.slot{position:absolute;border:2px dashed #475569;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:clamp(10px,1.8vw,13px);font-weight:700;color:#334155;text-align:center;background:#ffffffb0}
+.slot.filled{border-color:transparent;background:none}.slot.filled .lbl{display:none}
+.slot.hot{background:#bbf7d0}
+#s-case{left:8%;top:14%;width:13%;height:56%}
+#s-mon{left:36%;top:12%;width:30%;height:54%}
+#s-kb{left:29%;top:70%;width:41%;height:28%}
+#s-spk{left:85%;top:34%;width:11%;height:34%}
+#s-mouse{left:74%;top:74%;width:7%;height:20%}
+#tray{display:flex;align-items:flex-end;justify-content:space-around;gap:6px;margin-top:12px;padding:12px 6px;border:2px dashed #94a3b8;border-radius:14px;background:#f1f5f9;min-height:150px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700}
+.cell span{background:#e2e8f0;border-radius:10px;padding:2px 9px}
+.part{touch-action:none;cursor:grab}.part svg{width:100%;height:100%;display:block}
+.part.placed{width:100%!important;height:100%!important;cursor:default}
+.part.drag{opacity:.35}
+.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;filter:drop-shadow(0 6px 8px #0005)}
+[data-part=mon]{width:clamp(90px,24vw,150px);height:clamp(80px,21vw,128px)}
+[data-part=case]{width:clamp(44px,11vw,70px);height:clamp(90px,21vw,130px)}
+[data-part=kb]{width:clamp(110px,26vw,190px);height:clamp(38px,9vw,64px)}
+[data-part=spk]{width:clamp(40px,9vw,60px);height:clamp(55px,12vw,80px)}
+[data-part=mouse]{width:clamp(24px,5vw,34px);height:clamp(32px,7vw,46px)}
+#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.cable{fill:none;stroke:#facc15;stroke-width:3;stroke-dasharray:8 8;animation:flow .6s linear infinite;filter:drop-shadow(0 0 4px #facc15)}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.pbtn{cursor:pointer}
+.ready .pbtn{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.5}}
+.screen{fill:#334155}.on .screen{fill:#38bdf8}
+.led{fill:#64748b}.on .led{fill:#22c55e;animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{fill:#bbf7d0}}
+.hdd{fill:#475569}.on .hdd{animation:hdd .25s steps(2) infinite}
+@keyframes hdd{50%{fill:#f59e0b}}
+.on #s-case{animation:glow 1.2s infinite}
+@keyframes glow{50%{box-shadow:0 0 18px 4px #38bdf8}}
+.woofer{fill:#334155;transform-box:fill-box;transform-origin:center}.music .woofer{fill:#0ea5e9;animation:thump .4s infinite}
+@keyframes thump{50%{transform:scale(1.18)}}
+.note{fill:#fde047;font-size:12px;opacity:0}.music .note{animation:nt 1s infinite}
+@keyframes nt{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-14px)}}
+.key{fill:#e2e8f0;cursor:pointer}.on .key{fill:#fef9c3}.key.hit{fill:#f97316!important}
+.ktxt{font-size:7px;font-weight:700;fill:#334155;pointer-events:none}
+.mbody{fill:#475569}.on .mbody{fill:#2563eb}.mbody.hit{fill:#f97316!important}
+#scrtxt{font-size:11px;font-weight:700;fill:#fff;display:none}.on #scrtxt{display:block}
+button.reset{display:block;margin:14px auto;background:#0284c7;color:#fff;border:0;border-radius:8px;padding:11px 24px;font-size:16px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>🖥️ KĨ SƯ NHÍ LẮP RÁP MÁY TÍNH ĐỂ BÀN</h1>
+<div id="msg">👉 Hãy kéo từng bộ phận ở khay bên dưới đặt vào đúng vị trí trên bàn!</div>
+<div class="card">
+  <div id="scene">
+    <div id="desk"></div>
+    <div class="slot" id="s-case" data-slot="case"><span class="lbl">Thân máy</span></div>
+    <div class="slot" id="s-mon" data-slot="mon"><span class="lbl">Màn hình</span></div>
+    <div class="slot" id="s-kb" data-slot="kb"><span class="lbl">Bàn phím</span></div>
+    <div class="slot" id="s-mouse" data-slot="mouse"><span class="lbl">Chuột</span></div>
+    <div class="slot" id="s-spk" data-slot="spk"><span class="lbl">Loa</span></div>
+    <svg id="overlay"></svg>
+  </div>
+  <div id="tray"></div>
+</div>
+<button class="reset" id="musicBtn" style="background:#7c3aed" onclick="toggleMusic()">🎵 Bật nhạc</button>
+<button class="reset" onclick="resetGame()">🔄 Làm lại từ đầu</button>
+
+<script>
+const SVG={
+mon:`<svg viewBox="0 0 160 125"><rect x="2" y="2" width="156" height="96" rx="8" fill="#1e293b"/><rect class="screen" x="9" y="9" width="142" height="82" rx="3"/><text id="scrtxt" x="80" y="45" text-anchor="middle">Xin chào! 👋</text><text id="typed" x="80" y="65" text-anchor="middle" style="font-size:10px;fill:#fff;font-weight:700"></text><rect x="66" y="98" width="28" height="14" fill="#64748b"/><rect x="48" y="111" width="64" height="9" rx="3" fill="#475569"/></svg>`,
+case:`<svg viewBox="0 0 70 130"><rect x="2" y="2" width="66" height="126" rx="5" fill="#334155"/><rect x="10" y="12" width="50" height="12" rx="2" fill="#1e293b"/><rect x="10" y="30" width="50" height="12" rx="2" fill="#1e293b"/><circle class="led" cx="35" cy="54" r="3.5"/><rect class="hdd" x="26" y="63" width="18" height="3" rx="1.5"/><circle class="pbtn" cx="35" cy="90" r="12" fill="#ef4444" stroke="#fff" stroke-width="2"/><text x="35" y="93" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" pointer-events="none">BẬT</text></svg>`,
+kb:`<svg viewBox="0 0 150 26" preserveAspectRatio="none"><rect x="1" y="1" width="148" height="24" rx="4" fill="#475569"/><rect class="kkey" data-k="0" x="6" y="4" width="138" height="5" rx="1"/><rect class="kkey" data-k="1" x="6" y="11" width="138" height="5" rx="1"/><rect class="kkey" data-k="2" x="40" y="18" width="70" height="4" rx="1"/></svg>`,
+mouse:`<svg viewBox="0 0 30 42"><rect class="mbody" x="1" y="1" width="28" height="40" rx="13"/><rect x="13.5" y="6" width="3" height="9" rx="1.5" fill="#e2e8f0"/><line x1="15" y1="1" x2="15" y2="17" stroke="#1e293b" stroke-width=".8"/></svg>`
+};
+function makeKb(){
+  const rows=['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'],off=[0,0,9.5,19];
+  let s='<svg viewBox="0 0 200 70"><rect x="1" y="1" width="198" height="68" rx="5" fill="#475569"/>';
+  rows.forEach((r,i)=>[...r].forEach((c,j)=>{const x=5+off[i]+j*19,y=4+i*13;
+    s+=`<rect class="key" data-k="${c}" x="${x}" y="${y}" width="17" height="11" rx="2"/><text class="ktxt" x="${x+8.5}" y="${y+8}" text-anchor="middle">${c}</text>`}));
+  return s+'<rect class="key" data-k="SP" x="45" y="56" width="110" height="10" rx="2"/></svg>';
+}
+SVG.kb=makeKb();
+SVG.spk=`<svg viewBox="0 0 60 80"><rect x="3" y="2" width="54" height="76" rx="7" fill="#1e293b"/><circle cx="30" cy="22" r="8" fill="#475569"/><circle class="woofer" cx="30" cy="54" r="15"/><circle cx="30" cy="54" r="5" fill="#0f172a"/><text class="note" x="46" y="12">♪</text><text class="note" x="4" y="30" style="animation-delay:.5s">♫</text></svg>`;
+const NAMES={mon:'Màn hình',case:'Thân máy',kb:'Bàn phím',mouse:'Chuột',spk:'Loa'};
+const ORDER=['mon','case','kb','mouse','spk'];
+const scene=document.getElementById('scene'),tray=document.getElementById('tray'),msg=document.getElementById('msg'),ov=document.getElementById('overlay');
+let placed=0,isOn=false;
+
+function say(t,c){msg.textContent=t;msg.className=c||''}
+function beep(f,d){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+
+function build(){
+  tray.innerHTML='';
+  [...ORDER].sort(()=>Math.random()-.5).forEach(k=>{
+    const c=document.createElement('div');c.className='cell';
+    const p=document.createElement('div');p.className='part';p.dataset.part=k;p.innerHTML=SVG[k];
+    const s=document.createElement('span');s.textContent=NAMES[k];
+    c.append(p,s);tray.append(c);
+    p.addEventListener('pointerdown',e=>startDrag(e,p));
+  });
+}
+
+function startDrag(e,p){
+  if(p.classList.contains('placed'))return;
+  e.preventDefault();
+  const r=p.getBoundingClientRect();
+  const g=p.cloneNode(true);g.classList.add('ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';
+  document.body.append(g);p.classList.add('drag');
+  const dx=e.clientX-r.left,dy=e.clientY-r.top;
+  const mv=ev=>{g.style.left=ev.clientX-dx+'px';g.style.top=ev.clientY-dy+'px';
+    const s=slotAt(ev.clientX,ev.clientY);document.querySelectorAll('.slot').forEach(x=>x.classList.toggle('hot',x===s&&!x.classList.contains('filled')))};
+  const up=ev=>{
+    window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    g.remove();p.classList.remove('drag');document.querySelectorAll('.slot').forEach(x=>x.classList.remove('hot'));
+    const s=slotAt(ev.clientX,ev.clientY);
+    if(s&&!s.classList.contains('filled')){
+      if(s.dataset.slot===p.dataset.part){
+        s.append(p);p.classList.add('placed');s.classList.add('filled');placed++;beep(660,.12);
+        const cell=tray.querySelector('.cell:empty');
+        document.querySelectorAll('.cell').forEach(c=>{if(!c.querySelector('.part'))c.style.display='none'});
+        if(placed===5){scene.classList.add('ready');say('🎉 Giỏi quá! Em hãy bấm nút BẬT màu đỏ trên thân máy nhé!','ok')}
+        else say('✅ Đúng rồi! Em lắp tiếp bộ phận khác nhé!','ok');
+      }else{beep(200,.25);say('❌ Chưa đúng chỗ rồi, em thử lại nhé!','bad')}
+    }
+  };
+  window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+  mv(e);
+}
+function slotAt(x,y){
+  for(const s of document.querySelectorAll('.slot')){const r=s.getBoundingClientRect();
+    if(x>=r.left-12&&x<=r.right+12&&y>=r.top-12&&y<=r.bottom+12)return s}
+  return null;
+}
+
+function cables(){
+  ov.innerHTML='';if(!isOn)return;
+  const sr=scene.getBoundingClientRect();
+  const c=id=>{const r=document.getElementById(id).getBoundingClientRect();return[r.left+r.width/2-sr.left,r.top+r.height/2-sr.top,r]};
+  const [cx,cy,cr]=c('s-case');
+  const sx=cr.right-sr.left,sy=cy+25;
+  [['s-mon',0],['s-kb',1],['s-mouse',2],['s-spk',3]].forEach(([id])=>{
+    const [tx,ty,tr]=c(id);
+    const ex=id==='s-mon'?tr.left-sr.left:tx,ey=id==='s-mon'?ty:tr.top-sr.top;
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('class','cable');
+    p.setAttribute('d',`M${sx} ${sy} C ${sx+40} ${sy}, ${ex-(id==='s-mon'?40:0)} ${ey-(id==='s-mon'?0:40)}, ${ex} ${ey}`);
+    ov.append(p);
+  });
+}
+window.addEventListener('resize',cables);
+
+scene.addEventListener('click',e=>{
+  const kc=e.target.closest('.key');
+  if(kc){if(isOn)press(kc.dataset.k==='SP'?' ':kc.dataset.k);else say('⚠️ Bấm nút BẬT trước rồi mới gõ phím nhé!','bad');return}
+  if(!e.target.closest('.pbtn'))return;
+  if(placed<5){say('⚠️ Em hãy lắp đủ 5 bộ phận trước đã nhé!','bad');return}
+  isOn=!isOn;scene.classList.toggle('on',isOn);if(!isOn)setMusic(false);scene.classList.remove('ready');
+  if(isOn){beep(523,.15);setTimeout(()=>beep(784,.2),150);
+    say('💡 Máy đã bật! Màn hình sáng, tín hiệu chạy tới màn hình, bàn phím và chuột. Em hãy gõ phím, bấm chuột hoặc bật nhạc thử nhé!','ok');}
+  else{say('Máy đã tắt. Bấm nút BẬT để bật lại nhé!','')}
+  cables();
+});
+
+// Thử gõ phím và bấm chuột khi máy đang bật
+const typed=()=>document.getElementById('typed');
+let text='';
+window.addEventListener('keydown',e=>{
+  if(!isOn)return;
+  if(e.key===' ')e.preventDefault();
+  press(e.key);
+});
+window.addEventListener('pointerdown',e=>{
+  if(!isOn)return;
+  const m=scene.querySelector('.mbody');
+  if(m){m.classList.add('hit');setTimeout(()=>m.classList.remove('hit'),150)}
+});
+
+function press(key){
+  if(key.length===1)text=(text+key.toUpperCase()).slice(-16);else if(key==='Backspace')text=text.slice(0,-1);else return;
+  const t=typed();if(t)t.textContent=text;
+  const id=key===' '?'SP':key.toUpperCase();
+  const k=[...scene.querySelectorAll('.key')].find(x=>x.dataset.k===id);
+  if(k){k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),150)}
+  beep(900,.03);
+}
+let music=false,mt=null,ac=null,ni=0;
+const MEL=[262,262,392,392,440,440,392,0,349,349,330,330,294,294,262,0];
+function tone(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function tick(){if(!music)return;const f=MEL[ni++%MEL.length];if(f)tone(f,.35);mt=setTimeout(tick,420)}
+function setMusic(v){music=v;scene.classList.toggle('music',v);document.getElementById('musicBtn').textContent=v?'🔇 Tắt nhạc':'🎵 Bật nhạc';clearTimeout(mt);if(v){ni=0;tick();say('🎶 Loa đang phát nhạc! Em bấm nút tím để tắt nhé!','ok')}}
+function toggleMusic(){if(!isOn){say('⚠️ Em hãy lắp máy và bấm BẬT trước, rồi mới bật nhạc nhé!','bad');return}setMusic(!music)}
+function resetGame(){setMusic(false);
+  placed=0;isOn=false;text='';
+  scene.classList.remove('on','ready');ov.innerHTML='';
+  document.querySelectorAll('.slot').forEach(s=>{s.classList.remove('filled');const p=s.querySelector('.part');if(p)p.remove()});
+  build();say('👉 Hãy kéo từng bộ phận ở khay bên dưới đặt vào đúng vị trí trên bàn!','');
+}
+build();
+</script>
+</body>
+</html>
